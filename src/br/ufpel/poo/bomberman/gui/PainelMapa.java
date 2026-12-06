@@ -141,7 +141,9 @@ public class PainelMapa extends JPanel {
         }
 
         Bomba bomba = celula.getBomba();
-        if (bomba != null) {
+        if (bomba != null && bomba.isArmadilha()) {
+            desenharCaixote(g, x, y); // armadilha camuflada: igual a um caixote
+        } else if (bomba != null) {
             // Bomba: círculo preto com os segundos que faltam para explodir
             g.setColor(Color.BLACK);
             g.fillOval(x + 5, y + 5, t - 10, t - 10);

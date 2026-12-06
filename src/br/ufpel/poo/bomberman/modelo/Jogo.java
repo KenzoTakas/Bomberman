@@ -5,6 +5,7 @@ import br.ufpel.poo.bomberman.entidades.IDestrutivel;
 import br.ufpel.poo.bomberman.entidades.Inimigo;
 import br.ufpel.poo.bomberman.entidades.InimigoComum;
 import br.ufpel.poo.bomberman.entidades.InimigoRastreador;
+import br.ufpel.poo.bomberman.entidades.InimigoSabotador;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
 import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
@@ -79,18 +80,22 @@ public class Jogo {
         int caixotes;
         int comuns;
         int rastreadores;
+        int sabotadores;
         if (dificuldade.equals("facil")) {
             caixotes = 35;
             comuns = 3;
             rastreadores = 1;
+            sabotadores = 0; // o nível fácil não tem sabotador
         } else if (dificuldade.equals("medio")) {
             caixotes = 45;
             comuns = 3;
             rastreadores = 2;
+            sabotadores = 1;
         } else {
             caixotes = 55;
             comuns = 3;
             rastreadores = 2;
+            sabotadores = 2;
         }
         tabuleiro.sortearCaixotes(sorteio, caixotes, POWERUPS_RAIO, POWERUPS_BOMBA);
 
@@ -103,6 +108,10 @@ public class Jogo {
         for (int i = 0; i < rastreadores && !posicoes.isEmpty(); i++) {
             int[] p = posicoes.remove(sorteio.nextInt(posicoes.size()));
             inimigos.add(new InimigoRastreador(this, p[0], p[1]));
+        }
+        for (int i = 0; i < sabotadores && !posicoes.isEmpty(); i++) {
+            int[] p = posicoes.remove(sorteio.nextInt(posicoes.size()));
+            inimigos.add(new InimigoSabotador(this, p[0], p[1]));
         }
     }
 
@@ -129,6 +138,12 @@ public class Jogo {
             throw new MovimentoInvalidoException("Não dá para sair do mapa!");
         }
         Celula destino = tabuleiro.getCelula(novaLinha, novaColuna);
+        // Armadilha camuflada: parece um caixote, mas explode na hora se o jogador encostar
+        if (destino.getBomba() != null && destino.getBomba().isArmadilha()) {
+            explodir(destino.getBomba());
+            mensagem = "Era uma armadilha do sabotador!";
+            return;
+        }
         if (destino.temParede()) {
             throw new MovimentoInvalidoException("Tem uma parede no caminho!");
         }
@@ -216,9 +231,18 @@ public class Jogo {
         bomba.iniciar(); // começa a thread do cronômetro
     }
 
-    /** Quantas bombas do jogador ainda estão com o cronômetro correndo. */
+    /**
+     * Quantas bombas do jogador ainda estão com o cronômetro correndo.
+     * Armadilhas não contam, senão o jogador poderia ficar sem conseguir plantar.
+     */
     public synchronized int contarBombasArmadas() {
-        return bombas.size();
+        int armadas = 0;
+        for (Bomba bomba : bombas) {
+            if (!bomba.isArmadilha()) {
+                armadas++;
+            }
+        }
+        return armadas;
     }
 
     /**
