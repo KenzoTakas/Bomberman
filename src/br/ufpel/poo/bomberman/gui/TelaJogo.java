@@ -1,28 +1,46 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
 import br.ufpel.poo.bomberman.excecoes.MovimentoInvalidoException;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import java.awt.BorderLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
- * Tela onde a partida acontece: mostra o mapa e recebe as teclas.
- * Implementa Runnable: tem uma thread própria que redesenha a tela
- * várias vezes por segundo (o mesmo esquema da corrida de cavalos vista em aula).
+ * Tela onde a partida acontece: mostra o mapa, os atributos do jogador e os
+ * botões (Pausar/Continuar, Dica, DEBUG).
+ * Implementa Runnable: tem uma thread própria que redesenha a tela várias
+ * vezes por segundo (o mesmo esquema da corrida de cavalos vista em aula).
  */
 public class TelaJogo extends JPanel implements Runnable {
 
     private JanelaPrincipal janela;
     private Jogo jogo;
     private PainelMapa painelMapa;
-    private JLabel labelMensagem;
     private volatile boolean ativo; // quando fica false, a thread de atualização termina
+
+    // Textos com os atributos do jogador
+    private JLabel labelVidas = new JLabel();
+    private JLabel labelBombas = new JLabel();
+    private JLabel labelRaio = new JLabel();
+    private JLabel labelPontuacao = new JLabel();
+    private JLabel labelDicas = new JLabel();
+    private JLabel labelInimigos = new JLabel();
+    private JLabel labelMensagem = new JLabel(" ");
+
+    private JButton botaoPausar = new JButton("Pausar");
+    private JButton botaoDica = new JButton("Dica");
+    private JButton botaoDebug = new JButton("DEBUG");
 
     public TelaJogo(JanelaPrincipal janela, Jogo jogo) {
         this.janela = janela;
@@ -31,10 +49,15 @@ public class TelaJogo extends JPanel implements Runnable {
 
         painelMapa = new PainelMapa(jogo);
         add(painelMapa, BorderLayout.CENTER);
+        add(criarPainelLateral(), BorderLayout.EAST);
 
-        labelMensagem = new JLabel(" ");
         labelMensagem.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         add(labelMensagem, BorderLayout.SOUTH);
+
+        // Botões: cada um chama um método desta tela (lambdas de uma linha)
+        botaoPausar.addActionListener(e -> pausarOuContinuar());
+        botaoDica.addActionListener(e -> pedirDica());
+        botaoDebug.addActionListener(e -> alternarDebug());
 
         // Teclado: classe anônima que herda de KeyAdapter e sobrescreve keyPressed
         painelMapa.addKeyListener(new KeyAdapter() {
@@ -43,6 +66,46 @@ public class TelaJogo extends JPanel implements Runnable {
                 tratarTecla(e.getKeyCode());
             }
         });
+        atualizarTela();
+    }
+
+    /** Monta o painel da direita: atributos em cima e botões embaixo. */
+    private JPanel criarPainelLateral() {
+        JPanel atributos = new JPanel(new GridLayout(0, 1, 2, 2));
+        JLabel labelNome = new JLabel("Jogador: " + jogo.getJogador().getNome());
+        labelNome.setFont(labelNome.getFont().deriveFont(Font.BOLD));
+        atributos.add(labelNome);
+        atributos.add(new JLabel("Dificuldade: " + nomeDaDificuldade(jogo.getDificuldade())));
+        atributos.add(labelVidas);
+        atributos.add(labelBombas);
+        atributos.add(labelRaio);
+        atributos.add(labelPontuacao);
+        atributos.add(labelDicas);
+        atributos.add(labelInimigos);
+
+        JPanel botoes = new JPanel(new GridLayout(0, 1, 5, 5));
+        JButton[] todos = {botaoPausar, botaoDica, botaoDebug};
+        for (JButton botao : todos) {
+            // Os botões não "roubam" o foco: as teclas continuam indo para o mapa
+            botao.setFocusable(false);
+            botoes.add(botao);
+        }
+
+        JPanel lateral = new JPanel(new BorderLayout());
+        lateral.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        lateral.add(atributos, BorderLayout.NORTH);
+        lateral.add(botoes, BorderLayout.SOUTH);
+        return lateral;
+    }
+
+    /** Nome da dificuldade com acento, para mostrar na tela. */
+    public static String nomeDaDificuldade(String dificuldade) {
+        if (dificuldade.equals("facil")) {
+            return "Fácil";
+        } else if (dificuldade.equals("medio")) {
+            return "Médio";
+        }
+        return "Difícil";
     }
 
     /**
@@ -67,6 +130,73 @@ public class TelaJogo extends JPanel implements Runnable {
         } catch (LimiteDeBombasAtingidoException e) {
             jogo.setMensagem(e.getMessage());
         }
+        atualizarTela();
+    }
+
+    /** Pausar/Continuar: para os inimigos e o relógio das bombas. */
+    private void pausarOuContinuar() {
+        if (jogo.isPausado()) {
+            jogo.continuar();
+        } else {
+            jogo.pausar();
+        }
+        devolverFoco();
+    }
+
+    /**
+     * Dica: o jogador digita uma posição e o jogo diz se há power-up escondido perto.
+     * Enquanto a janela da dica está aberta, o jogo fica pausado.
+     */
+    private void pedirDica() {
+        if (jogo.getDicasRestantes() <= 0) {
+            JOptionPane.showMessageDialog(this, "Você não tem mais dicas nesta partida.");
+            devolverFoco();
+            return;
+        }
+        boolean estavaPausado = jogo.isPausado();
+        jogo.pausar();
+        String texto = JOptionPane.showInputDialog(this,
+                "Digite a posição (linha e coluna), por exemplo: 5 7\n"
+                + "Os números das linhas e colunas aparecem na borda do mapa.",
+                "Dica (" + jogo.getDicasRestantes() + " restantes)", JOptionPane.QUESTION_MESSAGE);
+        if (texto != null) { // null = o jogador clicou em Cancelar
+            try {
+                // aceita "5 7" ou "5,7"; split("\\s+") separa por um ou mais espaços
+                String[] partes = texto.replace(",", " ").trim().split("\\s+");
+                if (partes.length != 2) {
+                    throw new NumberFormatException();
+                }
+                int linha = Integer.parseInt(partes[0]);
+                int coluna = Integer.parseInt(partes[1]);
+                if (!jogo.getTabuleiro().dentro(linha, coluna)) {
+                    JOptionPane.showMessageDialog(this, "Essa posição está fora do mapa. A dica não foi gasta.");
+                } else if (jogo.usarDica(linha, coluna)) {
+                    JOptionPane.showMessageDialog(this, "Sim! Existe power-up escondido perto de ("
+                            + linha + ", " + coluna + ").");
+                } else {
+                    JOptionPane.showMessageDialog(this, "Não há power-up escondido perto de ("
+                            + linha + ", " + coluna + ").");
+                }
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this, "Posição inválida. Digite dois números, por exemplo: 5 7");
+            }
+        }
+        if (!estavaPausado) {
+            jogo.continuar();
+        }
+        devolverFoco();
+    }
+
+    /** DEBUG: mostra (ou esconde) o que está embaixo dos caixotes. */
+    private void alternarDebug() {
+        painelMapa.setDebug(!painelMapa.isDebug());
+        botaoDebug.setText(painelMapa.isDebug() ? "DEBUG (ligado)" : "DEBUG");
+        devolverFoco();
+    }
+
+    /** Depois de clicar em um botão, as teclas voltam para o mapa. */
+    private void devolverFoco() {
+        painelMapa.requestFocusInWindow();
         atualizarTela();
     }
 
@@ -95,10 +225,20 @@ public class TelaJogo extends JPanel implements Runnable {
         }
     }
 
-    /** Atualiza os textos e redesenha o mapa. */
+    /** Atualiza os textos dos atributos e redesenha o mapa. */
     private void atualizarTela() {
-        String mensagem = jogo.getMensagem();
-        labelMensagem.setText(mensagem.isEmpty() ? " " : mensagem);
+        synchronized (jogo) {
+            Jogador jogador = jogo.getJogador();
+            labelVidas.setText("Vidas: " + jogador.getVidas());
+            labelBombas.setText("Bombas: " + jogo.contarBombasArmadas() + " / " + jogador.getMaxBombas());
+            labelRaio.setText("Raio da explosão: " + jogador.getRaio());
+            labelPontuacao.setText("Pontuação: " + jogo.getPontuacao());
+            labelDicas.setText("Dicas restantes: " + jogo.getDicasRestantes());
+            labelInimigos.setText("Inimigos: " + jogo.contarInimigosVivos());
+            String mensagem = jogo.getMensagem();
+            labelMensagem.setText(mensagem.isEmpty() ? " " : mensagem);
+            botaoPausar.setText(jogo.isPausado() ? "Continuar" : "Pausar");
+        }
         painelMapa.repaint();
     }
 }

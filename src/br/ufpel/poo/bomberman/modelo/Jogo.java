@@ -35,6 +35,8 @@ public class Jogo {
     public static final int DERROTA = 2;
 
     public static final int PONTOS_VITORIA = 500; // bônus por vencer
+    public static final int DICAS_POR_JOGO = 3;
+    private static final int ALCANCE_DICA = 2;    // a dica olha 2 células para cada lado
     private static final int POWERUPS_RAIO = 2;   // quantos power-ups de cada tipo por mapa
     private static final int POWERUPS_BOMBA = 2;
     private static final int DISTANCIA_MINIMA_INIMIGO = 5; // inimigos nascem longe do jogador
@@ -47,6 +49,7 @@ public class Jogo {
     private ArrayList<Inimigo> inimigos = new ArrayList<Inimigo>();
     private ArrayList<Bomba> bombas = new ArrayList<Bomba>();
     private int pontuacao = 0;
+    private int dicasRestantes = DICAS_POR_JOGO;
     private volatile int estado = JOGANDO;
     private volatile boolean pausado = false;
     private volatile String mensagem = ""; // aviso mostrado embaixo do mapa
@@ -361,6 +364,29 @@ public class Jogo {
         }
     }
 
+    /**
+     * Dica: diz se existe algum power-up escondido (embaixo de caixote) perto da
+     * posição informada. "Perto" = até 2 células para cada lado (um quadrado 5x5).
+     * Cada chamada gasta uma dica.
+     */
+    public synchronized boolean usarDica(int linha, int coluna) {
+        if (dicasRestantes <= 0) {
+            return false;
+        }
+        dicasRestantes--;
+        for (int l = linha - ALCANCE_DICA; l <= linha + ALCANCE_DICA; l++) {
+            for (int c = coluna - ALCANCE_DICA; c <= coluna + ALCANCE_DICA; c++) {
+                if (tabuleiro.dentro(l, c)) {
+                    Celula celula = tabuleiro.getCelula(l, c);
+                    if (celula.temCaixote() && celula.getPowerUp() != null) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** Pausa: as threads continuam vivas, mas os inimigos não andam e as bombas não contam tempo. */
     public void pausar() {
         pausado = true;
@@ -401,6 +427,10 @@ public class Jogo {
 
     public int getPontuacao() {
         return pontuacao;
+    }
+
+    public int getDicasRestantes() {
+        return dicasRestantes;
     }
 
     public String getDificuldade() {

@@ -35,6 +35,7 @@ public class PainelMapa extends JPanel {
     private static final Color COR_POWERUP_BOMBA = new Color(20, 140, 60);
 
     private Jogo jogo;
+    private boolean debug = false; // DEBUG: mostra o que está embaixo dos caixotes
 
     public PainelMapa(Jogo jogo) {
         this.jogo = jogo;
@@ -62,7 +63,26 @@ public class PainelMapa extends JPanel {
             }
             Jogador jogador = jogo.getJogador();
             desenharPersonagem(g, jogador.getLinha(), jogador.getColuna(), COR_JOGADOR, "J");
+
+            if (jogo.isPausado()) {
+                // Faixa escura com o texto PAUSADO por cima do mapa
+                int lado = tabuleiro.getTamanho() * TAMANHO_CELULA;
+                g.setColor(new Color(0, 0, 0, 150));
+                g.fillRect(MARGEM, MARGEM + lado / 2 - 30, lado, 60);
+                g.setColor(Color.WHITE);
+                g.setFont(new Font("SansSerif", Font.BOLD, 28));
+                escreverCentralizado(g, "PAUSADO", MARGEM, MARGEM + lado / 2 - 30, lado, 60);
+            }
         }
+    }
+
+    public boolean isDebug() {
+        return debug;
+    }
+
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+        repaint();
     }
 
     /** Cada tipo de inimigo tem uma cor e uma letra (C, R ou S). */
@@ -122,6 +142,16 @@ public class PainelMapa extends JPanel {
             g.drawRect(x + 2, y + 2, t - 5, t - 5);
         } else if (celula.temCaixote()) {
             desenharCaixote(g, x, y);
+            if (debug) {
+                // DEBUG: mostra o que está escondido embaixo do caixote
+                if (celula.isPorta()) {
+                    desenharMarcaDebug(g, "S", COR_PORTA, x, y);
+                } else if (celula.getPowerUp() != null) {
+                    char simbolo = celula.getPowerUp().getSimbolo();
+                    Color cor = (simbolo == 'R') ? COR_POWERUP_RAIO : COR_POWERUP_BOMBA;
+                    desenharMarcaDebug(g, String.valueOf(simbolo), cor, x, y);
+                }
+            }
         } else {
             // Sem caixote em cima: a porta e o power-up ficam visíveis
             if (celula.isPorta()) {
@@ -143,6 +173,9 @@ public class PainelMapa extends JPanel {
         Bomba bomba = celula.getBomba();
         if (bomba != null && bomba.isArmadilha()) {
             desenharCaixote(g, x, y); // armadilha camuflada: igual a um caixote
+            if (debug) {
+                desenharMarcaDebug(g, "!", Color.BLACK, x, y);
+            }
         } else if (bomba != null) {
             // Bomba: círculo preto com os segundos que faltam para explodir
             g.setColor(Color.BLACK);
@@ -162,6 +195,16 @@ public class PainelMapa extends JPanel {
         g.drawRect(x + 3, y + 3, t - 7, t - 7);
         g.drawLine(x + 3, y + 3, x + t - 4, y + t - 4);
         g.drawLine(x + t - 4, y + 3, x + 3, y + t - 4);
+    }
+
+    /** Marca do DEBUG: quadradinho colorido com uma letra, no meio do caixote. */
+    private void desenharMarcaDebug(Graphics g, String letra, Color cor, int x, int y) {
+        int t = TAMANHO_CELULA;
+        g.setColor(cor);
+        g.fillRect(x + 10, y + 10, t - 20, t - 20);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif", Font.BOLD, 12));
+        escreverCentralizado(g, letra, x, y, t, t);
     }
 
     /** Porta de saída: retângulo roxo com a letra S. */
