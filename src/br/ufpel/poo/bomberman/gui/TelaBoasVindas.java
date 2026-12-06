@@ -1,0 +1,43 @@
+package br.ufpel.poo.bomberman.gui;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
+/**
+ * Tela de boas-vindas, com os botões Jogar e Sair. Herda de JPanel.
+ * Cada botão só chama um método da JanelaPrincipal, que faz o trabalho.
+ */
+public class TelaBoasVindas extends JPanel {
+
+    public TelaBoasVindas(JanelaPrincipal janela) {
+        setLayout(new BorderLayout());
+        setPreferredSize(new Dimension(500, 400));
+
+        // Título
+        JPanel topo = new JPanel(new GridLayout(0, 1));
+        topo.setBorder(BorderFactory.createEmptyBorder(40, 10, 10, 10));
+        JLabel titulo = new JLabel("BOMBERMAN", SwingConstants.CENTER);
+        titulo.setFont(new Font("SansSerif", Font.BOLD, 40));
+        topo.add(titulo);
+        topo.add(new JLabel("Bem-vindo! Escolha uma opção:", SwingConstants.CENTER));
+        add(topo, BorderLayout.NORTH);
+
+        // Botões
+        JPanel botoes = new JPanel(new GridLayout(0, 1, 10, 10));
+        botoes.setBorder(BorderFactory.createEmptyBorder(20, 130, 50, 130));
+        JButton botaoJogar = new JButton("Jogar");
+        JButton botaoSair = new JButton("Sair");
+        botaoJogar.addActionListener(e -> janela.mostrarNovoJogo());
+        botaoSair.addActionListener(e -> janela.sair());
+        botoes.add(botaoJogar);
+        botoes.add(botaoSair);
+        add(botoes, BorderLayout.CENTER);
+    }
+}
