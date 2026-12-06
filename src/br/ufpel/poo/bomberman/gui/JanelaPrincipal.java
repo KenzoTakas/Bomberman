@@ -43,10 +43,11 @@ public class JanelaPrincipal extends JFrame {
         }
     }
 
-    /** Mostra a tela da partida e liga a thread de atualização. */
+    /** Mostra a tela da partida e liga as threads (inimigos e atualização da tela). */
     private void abrirJogo(Jogo jogo) {
         telaJogo = new TelaJogo(this, jogo);
         trocarTela(telaJogo);
+        jogo.iniciarThreads();
         telaJogo.iniciar();
     }
 }

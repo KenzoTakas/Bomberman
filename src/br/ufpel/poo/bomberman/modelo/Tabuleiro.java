@@ -70,6 +70,57 @@ public class Tabuleiro {
         return dentro(linha, coluna) && celulas[linha][coluna].estaLivre();
     }
 
+    /**
+     * Diz se duas posições estão na mesma linha ou na mesma coluna e se todas as
+     * células entre elas estão livres (sem parede, caixote ou bomba).
+     * É o "campo de visão" do inimigo rastreador.
+     */
+    public boolean caminhoLivre(int linha1, int coluna1, int linha2, int coluna2) {
+        if (linha1 != linha2 && coluna1 != coluna2) {
+            return false; // nem na mesma linha, nem na mesma coluna
+        }
+        // passo de 1 célula em direção à posição 2 (-1, 0 ou 1 em cada eixo)
+        int passoLinha = 0;
+        if (linha2 > linha1) {
+            passoLinha = 1;
+        } else if (linha2 < linha1) {
+            passoLinha = -1;
+        }
+        int passoColuna = 0;
+        if (coluna2 > coluna1) {
+            passoColuna = 1;
+        } else if (coluna2 < coluna1) {
+            passoColuna = -1;
+        }
+        // anda célula por célula até chegar na posição 2, conferindo se está livre
+        int l = linha1 + passoLinha;
+        int c = coluna1 + passoColuna;
+        while (l != linha2 || c != coluna2) {
+            if (!estaLivre(l, c)) {
+                return false;
+            }
+            l += passoLinha;
+            c += passoColuna;
+        }
+        return true;
+    }
+
+    /**
+     * Lista as posições livres que ficam longe do início do jogador.
+     * Cada posição é um vetor {linha, coluna}. Usado para sortear os inimigos.
+     */
+    public ArrayList<int[]> posicoesLivresLonge(int distanciaMinima) {
+        ArrayList<int[]> posicoes = new ArrayList<int[]>();
+        for (int l = 0; l < tamanho; l++) {
+            for (int c = 0; c < tamanho; c++) {
+                if (estaLivre(l, c) && distanciaDoInicio(l, c) >= distanciaMinima) {
+                    posicoes.add(new int[]{l, c});
+                }
+            }
+        }
+        return posicoes;
+    }
+
     /** Tira do mapa os caixotes que foram destruídos por uma explosão. */
     public void removerCaixotesDestruidos() {
         for (int l = 0; l < tamanho; l++) {

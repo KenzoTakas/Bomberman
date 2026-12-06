@@ -2,6 +2,9 @@ package br.ufpel.poo.bomberman.modelo;
 
 import br.ufpel.poo.bomberman.arquivos.LeitorMapa;
 import br.ufpel.poo.bomberman.entidades.IDestrutivel;
+import br.ufpel.poo.bomberman.entidades.Inimigo;
+import br.ufpel.poo.bomberman.entidades.InimigoComum;
+import br.ufpel.poo.bomberman.entidades.InimigoRastreador;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
 import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
@@ -12,7 +15,8 @@ import java.util.Random;
 
 /**
  * Classe central com as regras do jogo (separada da interface gráfica).
- * Usa composição: o jogo "tem" um tabuleiro, um jogador e uma lista de bombas.
+ * Usa composição: o jogo "tem" um tabuleiro, um jogador, uma lista de inimigos
+ * e uma lista de bombas.
  *
  * O mapa é montado assim: as paredes vêm do arquivo da dificuldade e o resto
  * é sorteado com um Random criado a partir da SEMENTE. Guardando a semente,
@@ -32,12 +36,14 @@ public class Jogo {
     public static final int PONTOS_VITORIA = 500; // bônus por vencer
     private static final int POWERUPS_RAIO = 2;   // quantos power-ups de cada tipo por mapa
     private static final int POWERUPS_BOMBA = 2;
+    private static final int DISTANCIA_MINIMA_INIMIGO = 5; // inimigos nascem longe do jogador
 
     private String dificuldade;  // "facil", "medio" ou "dificil"
     private long semente;        // semente do sorteio do mapa
     private char[][] layout;     // paredes lidas do arquivo
     private Tabuleiro tabuleiro;
     private Jogador jogador;
+    private ArrayList<Inimigo> inimigos = new ArrayList<Inimigo>();
     private ArrayList<Bomba> bombas = new ArrayList<Bomba>();
     private int pontuacao = 0;
     private volatile int estado = JOGANDO;
@@ -59,23 +65,52 @@ public class Jogo {
     /**
      * Monta a fase do zero usando sempre a mesma semente:
      * mesma semente = mesmos caixotes e mesmas posições iniciais.
+     * Os sorteios são sempre feitos na mesma ordem (caixotes, depois inimigos),
+     * senão a mesma semente daria resultados diferentes.
      */
     private void montarFase() {
         Random sorteio = new Random(semente);
         tabuleiro = new Tabuleiro(layout);
         bombas = new ArrayList<Bomba>();
+        inimigos = new ArrayList<Inimigo>();
         jogador.voltarAoInicio(tabuleiro.getLinhaInicial(), tabuleiro.getColunaInicial());
 
-        // A quantidade de caixotes depende da dificuldade
+        // A quantidade de caixotes e de inimigos depende da dificuldade
         int caixotes;
+        int comuns;
+        int rastreadores;
         if (dificuldade.equals("facil")) {
             caixotes = 35;
+            comuns = 3;
+            rastreadores = 1;
         } else if (dificuldade.equals("medio")) {
             caixotes = 45;
+            comuns = 3;
+            rastreadores = 2;
         } else {
             caixotes = 55;
+            comuns = 3;
+            rastreadores = 2;
         }
         tabuleiro.sortearCaixotes(sorteio, caixotes, POWERUPS_RAIO, POWERUPS_BOMBA);
+
+        // Inimigos em posições livres sorteadas, longe do jogador
+        ArrayList<int[]> posicoes = tabuleiro.posicoesLivresLonge(DISTANCIA_MINIMA_INIMIGO);
+        for (int i = 0; i < comuns && !posicoes.isEmpty(); i++) {
+            int[] p = posicoes.remove(sorteio.nextInt(posicoes.size()));
+            inimigos.add(new InimigoComum(this, p[0], p[1]));
+        }
+        for (int i = 0; i < rastreadores && !posicoes.isEmpty(); i++) {
+            int[] p = posicoes.remove(sorteio.nextInt(posicoes.size()));
+            inimigos.add(new InimigoRastreador(this, p[0], p[1]));
+        }
+    }
+
+    /** Começa as threads dos inimigos (chamado quando a partida aparece na tela). */
+    public synchronized void iniciarThreads() {
+        for (Inimigo inimigo : inimigos) {
+            inimigo.iniciar();
+        }
     }
 
     /**
@@ -126,11 +161,37 @@ public class Jogo {
                 mensagem = "A porta só abre depois que todos os inimigos forem eliminados!";
             }
         }
+
+        verificarContato(); // andou para cima de um inimigo?
     }
 
-    /** Quantos inimigos ainda estão vivos (os inimigos entram no próximo passo). */
+    /**
+     * Se algum inimigo vivo estiver na mesma célula do jogador, o jogador perde
+     * uma vida e a fase recomeça. Chamado depois de cada passo do jogador e de
+     * cada passo de um inimigo.
+     */
+    public synchronized void verificarContato() {
+        if (estado != JOGANDO) {
+            return;
+        }
+        for (Inimigo inimigo : inimigos) {
+            if (inimigo.isVivo() && inimigo.estaEm(jogador.getLinha(), jogador.getColuna())) {
+                jogador.perderVida();
+                aposPerderVida();
+                return;
+            }
+        }
+    }
+
+    /** Quantos inimigos ainda estão vivos. */
     public synchronized int contarInimigosVivos() {
-        return 0;
+        int vivos = 0;
+        for (Inimigo inimigo : inimigos) {
+            if (inimigo.isVivo()) {
+                vivos++;
+            }
+        }
+        return vivos;
     }
 
     /**
@@ -219,6 +280,7 @@ public class Jogo {
             pontuacao += alvo.getPontos();
         }
         tabuleiro.removerCaixotesDestruidos();
+        removerInimigosMortos();
         if (!jogador.isVivo()) {
             aposPerderVida();
         }
@@ -232,8 +294,22 @@ public class Jogo {
         if (celula.getBloco() instanceof IDestrutivel) {
             adicionarSemRepetir(atingidos, (IDestrutivel) celula.getBloco());
         }
+        for (Inimigo inimigo : inimigos) {
+            if (inimigo.isVivo() && inimigo.estaEm(linha, coluna)) {
+                adicionarSemRepetir(atingidos, inimigo);
+            }
+        }
         if (jogador.estaEm(linha, coluna)) {
             adicionarSemRepetir(atingidos, jogador);
+        }
+    }
+
+    /** Tira da lista os inimigos que morreram (percorre de trás para frente para poder remover). */
+    private void removerInimigosMortos() {
+        for (int i = inimigos.size() - 1; i >= 0; i--) {
+            if (!inimigos.get(i).isVivo()) {
+                inimigos.remove(i);
+            }
         }
     }
 
@@ -256,6 +332,7 @@ public class Jogo {
             mensagem = "Suas vidas acabaram!";
         } else {
             montarFase();
+            iniciarThreads();
             mensagem = "Você perdeu uma vida! A fase recomeçou.";
         }
     }
@@ -281,6 +358,9 @@ public class Jogo {
         for (Bomba bomba : bombas) {
             bomba.parar();
         }
+        for (Inimigo inimigo : inimigos) {
+            inimigo.parar();
+        }
     }
 
     public Tabuleiro getTabuleiro() {
@@ -289,6 +369,10 @@ public class Jogo {
 
     public Jogador getJogador() {
         return jogador;
+    }
+
+    public ArrayList<Inimigo> getInimigos() {
+        return inimigos;
     }
 
     public int getPontuacao() {

@@ -1,5 +1,6 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.entidades.Inimigo;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.modelo.Bomba;
 import br.ufpel.poo.bomberman.modelo.Celula;
@@ -26,6 +27,9 @@ public class PainelMapa extends JPanel {
     private static final Color COR_PAREDE = new Color(90, 90, 90);
     private static final Color COR_CAIXOTE = new Color(160, 105, 50);
     private static final Color COR_JOGADOR = new Color(30, 80, 220);
+    private static final Color COR_COMUM = new Color(200, 30, 30);
+    private static final Color COR_RASTREADOR = new Color(230, 120, 0);
+    private static final Color COR_SABOTADOR = new Color(130, 30, 160);
     private static final Color COR_PORTA = new Color(70, 40, 120);
     private static final Color COR_POWERUP_RAIO = new Color(220, 40, 40);
     private static final Color COR_POWERUP_BOMBA = new Color(20, 140, 60);
@@ -53,9 +57,26 @@ public class PainelMapa extends JPanel {
                     desenharCelula(g, tabuleiro.getCelula(l, c), x(c), y(l));
                 }
             }
+            for (Inimigo inimigo : jogo.getInimigos()) {
+                desenharInimigo(g, inimigo);
+            }
             Jogador jogador = jogo.getJogador();
             desenharPersonagem(g, jogador.getLinha(), jogador.getColuna(), COR_JOGADOR, "J");
         }
+    }
+
+    /** Cada tipo de inimigo tem uma cor e uma letra (C, R ou S). */
+    private void desenharInimigo(Graphics g, Inimigo inimigo) {
+        String tipo = inimigo.getTipo();
+        Color cor;
+        if (tipo.equals("COMUM")) {
+            cor = COR_COMUM;
+        } else if (tipo.equals("RASTREADOR")) {
+            cor = COR_RASTREADOR;
+        } else {
+            cor = COR_SABOTADOR;
+        }
+        desenharPersonagem(g, inimigo.getLinha(), inimigo.getColuna(), cor, tipo.substring(0, 1));
     }
 
     /** Personagens são círculos coloridos com uma letra no meio. */
