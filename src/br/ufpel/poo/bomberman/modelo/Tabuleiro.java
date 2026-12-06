@@ -2,6 +2,8 @@ package br.ufpel.poo.bomberman.modelo;
 
 import br.ufpel.poo.bomberman.entidades.Caixote;
 import br.ufpel.poo.bomberman.entidades.Parede;
+import br.ufpel.poo.bomberman.entidades.PowerUpBomba;
+import br.ufpel.poo.bomberman.entidades.PowerUpRaio;
 import java.util.ArrayList;
 import java.util.Random;
 
@@ -83,13 +85,14 @@ public class Tabuleiro {
     }
 
     /**
-     * Espalha caixotes em posições sorteadas.
+     * Espalha caixotes em posições sorteadas e esconde embaixo deles a porta
+     * de saída e os power-ups.
      * O Random recebido foi criado com a semente do jogo, então a mesma
-     * semente sempre gera os caixotes nos mesmos lugares.
+     * semente sempre gera tudo nos mesmos lugares.
      * As células a até 2 passos do início ficam livres, para o jogador
      * conseguir plantar a primeira bomba e fugir.
      */
-    public void sortearCaixotes(Random sorteio, int quantidade) {
+    public void sortearCaixotes(Random sorteio, int quantidade, int powerUpsRaio, int powerUpsBomba) {
         // Lista de todas as células de chão que podem receber um caixote
         ArrayList<Celula> candidatas = new ArrayList<Celula>();
         for (int l = 0; l < tamanho; l++) {
@@ -100,9 +103,27 @@ public class Tabuleiro {
             }
         }
         // Sorteia uma célula da lista, coloca o caixote e tira ela da lista
+        ArrayList<Celula> comCaixote = new ArrayList<Celula>();
         for (int i = 0; i < quantidade && !candidatas.isEmpty(); i++) {
             Celula escolhida = candidatas.remove(sorteio.nextInt(candidatas.size()));
             escolhida.setBloco(new Caixote());
+            comCaixote.add(escolhida);
+        }
+
+        // Os caixotes já estão em ordem aleatória, então basta pegar os primeiros:
+        // o 1º esconde a porta e os seguintes escondem os power-ups.
+        int proximo = 0;
+        if (proximo < comCaixote.size()) {
+            comCaixote.get(proximo).setPorta(true);
+            proximo++;
+        }
+        for (int i = 0; i < powerUpsRaio && proximo < comCaixote.size(); i++) {
+            comCaixote.get(proximo).setPowerUp(new PowerUpRaio());
+            proximo++;
+        }
+        for (int i = 0; i < powerUpsBomba && proximo < comCaixote.size(); i++) {
+            comCaixote.get(proximo).setPowerUp(new PowerUpBomba());
+            proximo++;
         }
     }
 }

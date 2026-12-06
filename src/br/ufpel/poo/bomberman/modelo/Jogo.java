@@ -29,6 +29,10 @@ public class Jogo {
     public static final int VITORIA = 1;
     public static final int DERROTA = 2;
 
+    public static final int PONTOS_VITORIA = 500; // bônus por vencer
+    private static final int POWERUPS_RAIO = 2;   // quantos power-ups de cada tipo por mapa
+    private static final int POWERUPS_BOMBA = 2;
+
     private String dificuldade;  // "facil", "medio" ou "dificil"
     private long semente;        // semente do sorteio do mapa
     private char[][] layout;     // paredes lidas do arquivo
@@ -71,7 +75,7 @@ public class Jogo {
         } else {
             caixotes = 55;
         }
-        tabuleiro.sortearCaixotes(sorteio, caixotes);
+        tabuleiro.sortearCaixotes(sorteio, caixotes, POWERUPS_RAIO, POWERUPS_BOMBA);
     }
 
     /**
@@ -103,6 +107,30 @@ public class Jogo {
         jogador.setLinha(novaLinha);
         jogador.setColuna(novaColuna);
         mensagem = "";
+
+        // Pegou um power-up? Cada tipo aplica a sua melhoria (polimorfismo).
+        if (destino.getPowerUp() != null) {
+            destino.getPowerUp().aplicar(jogador);
+            destino.setPowerUp(null);
+            mensagem = "Você pegou um power-up!";
+        }
+
+        // Chegou na porta? Só vence se todos os inimigos já foram eliminados.
+        if (destino.isPorta()) {
+            if (contarInimigosVivos() == 0) {
+                estado = VITORIA;
+                pontuacao += PONTOS_VITORIA;
+                encerrarThreads();
+                mensagem = "Você encontrou a saída!";
+            } else {
+                mensagem = "A porta só abre depois que todos os inimigos forem eliminados!";
+            }
+        }
+    }
+
+    /** Quantos inimigos ainda estão vivos (os inimigos entram no próximo passo). */
+    public synchronized int contarInimigosVivos() {
+        return 0;
     }
 
     /**

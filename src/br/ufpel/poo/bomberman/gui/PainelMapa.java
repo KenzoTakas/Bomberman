@@ -26,6 +26,9 @@ public class PainelMapa extends JPanel {
     private static final Color COR_PAREDE = new Color(90, 90, 90);
     private static final Color COR_CAIXOTE = new Color(160, 105, 50);
     private static final Color COR_JOGADOR = new Color(30, 80, 220);
+    private static final Color COR_PORTA = new Color(70, 40, 120);
+    private static final Color COR_POWERUP_RAIO = new Color(220, 40, 40);
+    private static final Color COR_POWERUP_BOMBA = new Color(20, 140, 60);
 
     private Jogo jogo;
 
@@ -98,6 +101,14 @@ public class PainelMapa extends JPanel {
             g.drawRect(x + 2, y + 2, t - 5, t - 5);
         } else if (celula.temCaixote()) {
             desenharCaixote(g, x, y);
+        } else {
+            // Sem caixote em cima: a porta e o power-up ficam visíveis
+            if (celula.isPorta()) {
+                desenharPorta(g, x, y);
+            }
+            if (celula.getPowerUp() != null) {
+                desenharPowerUp(g, celula.getPowerUp().getSimbolo(), x, y);
+            }
         }
 
         if (celula.temFogo()) {
@@ -128,6 +139,30 @@ public class PainelMapa extends JPanel {
         g.drawRect(x + 3, y + 3, t - 7, t - 7);
         g.drawLine(x + 3, y + 3, x + t - 4, y + t - 4);
         g.drawLine(x + t - 4, y + 3, x + 3, y + t - 4);
+    }
+
+    /** Porta de saída: retângulo roxo com a letra S. */
+    private void desenharPorta(Graphics g, int x, int y) {
+        int t = TAMANHO_CELULA;
+        g.setColor(COR_PORTA);
+        g.fillRect(x + 6, y + 3, t - 12, t - 6);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif", Font.BOLD, 16));
+        escreverCentralizado(g, "S", x, y, t, t);
+    }
+
+    /** Power-up: quadrado arredondado com a letra R (raio) ou B (bomba). */
+    private void desenharPowerUp(Graphics g, char simbolo, int x, int y) {
+        int t = TAMANHO_CELULA;
+        if (simbolo == 'R') {
+            g.setColor(COR_POWERUP_RAIO);
+        } else {
+            g.setColor(COR_POWERUP_BOMBA);
+        }
+        g.fillRoundRect(x + 7, y + 7, t - 14, t - 14, 8, 8);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif", Font.BOLD, 14));
+        escreverCentralizado(g, String.valueOf(simbolo), x, y, t, t);
     }
 
     /** Escreve um texto centralizado dentro do retângulo (x, y, largura, altura). */
