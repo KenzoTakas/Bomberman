@@ -1,6 +1,7 @@
 package br.ufpel.poo.bomberman.modelo;
 
 import br.ufpel.poo.bomberman.arquivos.LeitorMapa;
+import br.ufpel.poo.bomberman.entidades.IDestrutivel;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
 import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
@@ -34,6 +35,7 @@ public class Jogo {
     private Tabuleiro tabuleiro;
     private Jogador jogador;
     private ArrayList<Bomba> bombas = new ArrayList<Bomba>();
+    private int pontuacao = 0;
     private volatile int estado = JOGANDO;
     private volatile boolean pausado = false;
     private volatile String mensagem = ""; // aviso mostrado embaixo do mapa
@@ -130,14 +132,104 @@ public class Jogo {
         return bombas.size();
     }
 
-    /** Chamado pela thread da bomba quando o tempo acaba. */
-    public synchronized void explodir(Bomba bomba) {
-        if (bomba.isExplodiu() || estado != JOGANDO) {
+    /**
+     * Explode uma bomba. Chamado pela thread da bomba quando o tempo acaba.
+     *
+     * A explosão se propaga em cruz: a partir da bomba, o fogo anda em cada uma
+     * das 4 direções (N, S, L, O) até "raio" células.
+     *  - Parede: a chama para antes dela.
+     *  - Caixote: o caixote é destruído e a chama para nele.
+     *  - Outra bomba: ela explode também (reação em cadeia) e a chama para nela.
+     * Para a reação em cadeia é usada uma fila de bombas, em vez de recursão.
+     */
+    public synchronized void explodir(Bomba primeiraBomba) {
+        if (primeiraBomba.isExplodiu() || estado != JOGANDO) {
             return;
         }
-        bomba.marcarExplodiu();
-        tabuleiro.getCelula(bomba.getLinha(), bomba.getColuna()).setBomba(null);
-        bombas.remove(bomba);
+        ArrayList<Bomba> fila = new ArrayList<Bomba>();                    // bombas que vão explodir
+        ArrayList<IDestrutivel> atingidos = new ArrayList<IDestrutivel>(); // tudo que o fogo pegou
+        primeiraBomba.marcarExplodiu();
+        fila.add(primeiraBomba);
+
+        while (!fila.isEmpty()) {
+            Bomba bomba = fila.remove(0);
+            tabuleiro.getCelula(bomba.getLinha(), bomba.getColuna()).setBomba(null);
+            bombas.remove(bomba);
+
+            atingirCelula(bomba.getLinha(), bomba.getColuna(), atingidos); // o centro da cruz
+            for (int d = 0; d < 4; d++) {
+                for (int passo = 1; passo <= bomba.getRaio(); passo++) {
+                    int linha = bomba.getLinha() + Tabuleiro.DIRECAO_LINHA[d] * passo;
+                    int coluna = bomba.getColuna() + Tabuleiro.DIRECAO_COLUNA[d] * passo;
+                    if (!tabuleiro.dentro(linha, coluna)) {
+                        break;
+                    }
+                    Celula celula = tabuleiro.getCelula(linha, coluna);
+                    if (celula.temParede()) {
+                        break; // parede indestrutível: a chama para aqui
+                    }
+                    atingirCelula(linha, coluna, atingidos);
+                    if (celula.temCaixote()) {
+                        break; // caixote: vai ser destruído e a chama para nele
+                    }
+                    Bomba outra = celula.getBomba();
+                    if (outra != null) {
+                        if (!outra.isExplodiu()) {
+                            outra.marcarExplodiu();
+                            fila.add(outra); // reação em cadeia
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Aplica o dano em tudo que foi atingido. Aqui não importa se é caixote,
+        // inimigo ou jogador: cada um reage do seu jeito (polimorfismo pela interface).
+        for (IDestrutivel alvo : atingidos) {
+            alvo.receberExplosao();
+            pontuacao += alvo.getPontos();
+        }
+        tabuleiro.removerCaixotesDestruidos();
+        if (!jogador.isVivo()) {
+            aposPerderVida();
+        }
+    }
+
+    /** Acende o fogo em uma célula e anota quem estava nela para receber o dano. */
+    private void atingirCelula(int linha, int coluna, ArrayList<IDestrutivel> atingidos) {
+        Celula celula = tabuleiro.getCelula(linha, coluna);
+        celula.acenderFogo();
+        // Só blocos que implementam IDestrutivel (o caixote) sofrem dano; a parede não.
+        if (celula.getBloco() instanceof IDestrutivel) {
+            adicionarSemRepetir(atingidos, (IDestrutivel) celula.getBloco());
+        }
+        if (jogador.estaEm(linha, coluna)) {
+            adicionarSemRepetir(atingidos, jogador);
+        }
+    }
+
+    /** Evita contar o mesmo objeto duas vezes quando duas chamas o atingem. */
+    private void adicionarSemRepetir(ArrayList<IDestrutivel> lista, IDestrutivel alvo) {
+        if (!lista.contains(alvo)) {
+            lista.add(alvo);
+        }
+    }
+
+    /**
+     * Chamado depois que o jogador perde uma vida.
+     * Se as vidas acabaram, é derrota. Senão, a fase recomeça do início
+     * (mesma semente, então o mapa volta igual ao começo).
+     */
+    private void aposPerderVida() {
+        encerrarThreads();
+        if (jogador.getVidas() <= 0) {
+            estado = DERROTA;
+            mensagem = "Suas vidas acabaram!";
+        } else {
+            montarFase();
+            mensagem = "Você perdeu uma vida! A fase recomeçou.";
+        }
     }
 
     /** Pausa: as threads continuam vivas, mas os inimigos não andam e as bombas não contam tempo. */
@@ -169,6 +261,10 @@ public class Jogo {
 
     public Jogador getJogador() {
         return jogador;
+    }
+
+    public int getPontuacao() {
+        return pontuacao;
     }
 
     public String getDificuldade() {

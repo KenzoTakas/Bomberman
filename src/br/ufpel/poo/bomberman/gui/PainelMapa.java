@@ -100,6 +100,14 @@ public class PainelMapa extends JPanel {
             desenharCaixote(g, x, y);
         }
 
+        if (celula.temFogo()) {
+            // Fogo da explosão: quadrado laranja com o meio amarelo
+            g.setColor(Color.ORANGE);
+            g.fillRect(x + 2, y + 2, t - 4, t - 4);
+            g.setColor(Color.YELLOW);
+            g.fillRect(x + 9, y + 9, t - 18, t - 18);
+        }
+
         Bomba bomba = celula.getBomba();
         if (bomba != null) {
             // Bomba: círculo preto com os segundos que faltam para explodir

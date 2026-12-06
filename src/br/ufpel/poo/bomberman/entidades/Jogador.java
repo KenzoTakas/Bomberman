@@ -1,10 +1,11 @@
 package br.ufpel.poo.bomberman.entidades;
 
 /**
- * O personagem principal, controlado pelo teclado. Herda de Personagem.
+ * O personagem principal, controlado pelo teclado. Herda de Personagem e
+ * implementa IDestrutivel (o fogo das bombas também o atinge).
  * Atributos iniciais (pedidos no enunciado): 3 vidas, 1 bomba por vez e raio 1.
  */
-public class Jogador extends Personagem {
+public class Jogador extends Personagem implements IDestrutivel {
 
     public static final int VIDAS_INICIAIS = 3;
 
@@ -32,6 +33,26 @@ public class Jogador extends Personagem {
         setVivo(true);
         maxBombas = 1;
         raio = 1;
+    }
+
+    /** Perde uma vida (por fogo ou por encostar em um inimigo). */
+    public void perderVida() {
+        if (vidas > 0) {
+            vidas--;
+        }
+        setVivo(false);
+    }
+
+    /** Para o jogador, ser atingido pelo fogo significa perder uma vida. */
+    @Override
+    public void receberExplosao() {
+        perderVida();
+    }
+
+    /** Ninguém ganha pontos por atingir o próprio jogador. */
+    @Override
+    public int getPontos() {
+        return 0;
     }
 
     public String getNome() {

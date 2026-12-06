@@ -12,6 +12,11 @@ import java.util.Random;
  */
 public class Tabuleiro {
 
+    // As 4 direções possíveis: Norte (cima), Sul (baixo), Leste (direita) e Oeste (esquerda).
+    // Ex.: andar na direção d = somar DIRECAO_LINHA[d] na linha e DIRECAO_COLUNA[d] na coluna.
+    public static final int[] DIRECAO_LINHA = {-1, 1, 0, 0};
+    public static final int[] DIRECAO_COLUNA = {0, 0, 1, -1};
+
     private Celula[][] celulas;
     private int tamanho;
     private int linhaInicial;   // onde o jogador começa (marcado com 'J' no arquivo)
@@ -61,6 +66,15 @@ public class Tabuleiro {
     /** Diz se a posição existe e se dá para entrar nela. */
     public boolean estaLivre(int linha, int coluna) {
         return dentro(linha, coluna) && celulas[linha][coluna].estaLivre();
+    }
+
+    /** Tira do mapa os caixotes que foram destruídos por uma explosão. */
+    public void removerCaixotesDestruidos() {
+        for (int l = 0; l < tamanho; l++) {
+            for (int c = 0; c < tamanho; c++) {
+                celulas[l][c].removerCaixoteDestruido();
+            }
+        }
     }
 
     /** Distância (em passos, sem diagonal) entre uma posição e o início do jogador. */

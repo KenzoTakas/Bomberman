@@ -13,6 +13,9 @@ public class Celula {
 
     private Bloco bloco; // Parede, Caixote ou null (chão livre)
     private Bomba bomba; // bomba plantada nesta célula (ou null)
+    private long fogoAte; // até que horário (em ms) o fogo aparece desenhado aqui
+
+    private static final int DURACAO_FOGO = 500; // o fogo fica meio segundo na tela
 
     public Bloco getBloco() {
         return bloco;
@@ -36,6 +39,22 @@ public class Celula {
 
     public boolean temCaixote() {
         return bloco instanceof Caixote;
+    }
+
+    /** Acende o fogo nesta célula por meio segundo (é só o efeito visual da explosão). */
+    public void acenderFogo() {
+        fogoAte = System.currentTimeMillis() + DURACAO_FOGO;
+    }
+
+    public boolean temFogo() {
+        return System.currentTimeMillis() < fogoAte;
+    }
+
+    /** Se o caixote desta célula foi destruído pelo fogo, tira ele daqui. */
+    public void removerCaixoteDestruido() {
+        if (temCaixote() && ((Caixote) bloco).isDestruido()) {
+            bloco = null;
+        }
     }
 
     /** Diz se um personagem pode entrar nesta célula (não tem bloco nem bomba). */
