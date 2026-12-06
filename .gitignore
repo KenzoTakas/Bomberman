@@ -1,0 +1,12 @@
+# Saídas de compilação do NetBeans/Ant
+build/
+dist/
+nbproject/private/
+*.class
+
+# Arquivos gerados durante o jogo
+ranking.txt
+save.txt
+
+# Enunciado do trabalho (não faz parte do código)
+TrabalhoFinal_POO_2026_2.pdf
