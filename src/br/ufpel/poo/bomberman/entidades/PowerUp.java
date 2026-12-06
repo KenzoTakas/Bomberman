@@ -12,4 +12,7 @@ public abstract class PowerUp {
 
     /** Letra que aparece no desenho e no arquivo de save. */
     public abstract char getSimbolo();
+
+    /** Texto mostrado quando o jogador pega o power-up. */
+    public abstract String getDescricao();
 }

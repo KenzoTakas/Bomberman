@@ -2,7 +2,6 @@ package br.ufpel.poo.bomberman.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -18,23 +17,28 @@ public class TelaBoasVindas extends JPanel {
 
     public TelaBoasVindas(JanelaPrincipal janela, boolean temJogoParaSalvar) {
         setLayout(new BorderLayout());
-        setPreferredSize(new Dimension(500, 400));
+        setBackground(Estilo.FUNDO);
+        setPreferredSize(new Dimension(500, 420));
 
         // Título
-        JPanel topo = new JPanel(new GridLayout(0, 1));
-        topo.setBorder(BorderFactory.createEmptyBorder(40, 10, 10, 10));
-        JLabel titulo = new JLabel("BOMBERMAN", SwingConstants.CENTER);
-        titulo.setFont(new Font("SansSerif", Font.BOLD, 40));
+        JPanel topo = new JPanel(new GridLayout(0, 1, 0, 6));
+        topo.setOpaque(false);
+        topo.setBorder(BorderFactory.createEmptyBorder(50, 10, 10, 10));
+        JLabel titulo = Estilo.criarTexto("BOMBERMAN", Estilo.FONTE_TITULO, Estilo.DESTAQUE);
+        titulo.setHorizontalAlignment(SwingConstants.CENTER);
+        JLabel subtitulo = Estilo.criarTexto("Bem-vindo! Escolha uma opção", Estilo.FONTE_NORMAL, Estilo.TEXTO_SECUNDARIO);
+        subtitulo.setHorizontalAlignment(SwingConstants.CENTER);
         topo.add(titulo);
-        topo.add(new JLabel("Bem-vindo! Escolha uma opção:", SwingConstants.CENTER));
+        topo.add(subtitulo);
         add(topo, BorderLayout.NORTH);
 
         // Botões
-        JPanel botoes = new JPanel(new GridLayout(0, 1, 10, 10));
-        botoes.setBorder(BorderFactory.createEmptyBorder(20, 130, 50, 130));
-        JButton botaoJogar = new JButton("Jogar");
-        JButton botaoRanking = new JButton("Ranking");
-        JButton botaoSair = new JButton("Sair");
+        JPanel botoes = new JPanel(new GridLayout(0, 1, 0, 12));
+        botoes.setOpaque(false);
+        botoes.setBorder(BorderFactory.createEmptyBorder(30, 140, 50, 140));
+        JButton botaoJogar = Estilo.criarBotao("Jogar");
+        JButton botaoRanking = Estilo.criarBotao("Ranking");
+        JButton botaoSair = Estilo.criarBotao("Sair");
         botaoJogar.addActionListener(e -> janela.mostrarNovoJogo());
         botaoRanking.addActionListener(e -> janela.mostrarRanking());
         botaoSair.addActionListener(e -> janela.sair());
@@ -43,10 +47,15 @@ public class TelaBoasVindas extends JPanel {
         botoes.add(botaoSair);
         add(botoes, BorderLayout.CENTER);
 
+        // O aviso fica sempre no rodapé (vazio quando não há partida guardada),
+        // assim o espaço é o mesmo e os botões não mudam de tamanho.
+        String textoAviso = " ";
         if (temJogoParaSalvar) {
-            JLabel aviso = new JLabel("Há uma partida em andamento: use Sair para salvá-la.", SwingConstants.CENTER);
-            aviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
-            add(aviso, BorderLayout.SOUTH);
+            textoAviso = "Há uma partida em andamento: use Sair para salvá-la.";
         }
+        JLabel aviso = Estilo.criarTexto(textoAviso, Estilo.FONTE_NORMAL, Estilo.DESTAQUE);
+        aviso.setHorizontalAlignment(SwingConstants.CENTER);
+        aviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
+        add(aviso, BorderLayout.SOUTH);
     }
 }

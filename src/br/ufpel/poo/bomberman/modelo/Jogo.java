@@ -154,7 +154,7 @@ public class Jogo {
         // Armadilha camuflada: parece um caixote, mas explode na hora se o jogador encostar
         if (destino.getBomba() != null && destino.getBomba().isArmadilha()) {
             explodir(destino.getBomba());
-            mensagem = "Era uma armadilha do sabotador!";
+            mensagem = "Era uma armadilha do sabotador! " + mensagem;
             return;
         }
         if (destino.temParede()) {
@@ -174,8 +174,8 @@ public class Jogo {
         // Pegou um power-up? Cada tipo aplica a sua melhoria (polimorfismo).
         if (destino.getPowerUp() != null) {
             destino.getPowerUp().aplicar(jogador);
+            mensagem = "Power-up: " + destino.getPowerUp().getDescricao() + "!";
             destino.setPowerUp(null);
-            mensagem = "Você pegou um power-up!";
         }
 
         // Chegou na porta? Só vence se todos os inimigos já foram eliminados.

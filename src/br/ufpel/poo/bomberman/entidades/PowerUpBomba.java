@@ -14,4 +14,9 @@ public class PowerUpBomba extends PowerUp {
     public char getSimbolo() {
         return 'B';
     }
+
+    @Override
+    public String getDescricao() {
+        return "+1 bomba ao mesmo tempo";
+    }
 }

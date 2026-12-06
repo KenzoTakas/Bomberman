@@ -6,7 +6,7 @@ import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
 import br.ufpel.poo.bomberman.excecoes.MovimentoInvalidoException;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import java.awt.BorderLayout;
-import java.awt.Font;
+import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -30,31 +30,36 @@ public class TelaJogo extends JPanel implements Runnable {
     private Jogo jogo;
     private PainelMapa painelMapa;
     private volatile boolean ativo; // quando fica false, a thread de atualização termina
+    private volatile boolean atualizacaoPendente = false; // já existe uma atualização na fila?
 
     // Textos com os atributos do jogador
-    private JLabel labelVidas = new JLabel();
-    private JLabel labelBombas = new JLabel();
-    private JLabel labelRaio = new JLabel();
-    private JLabel labelPontuacao = new JLabel();
-    private JLabel labelDicas = new JLabel();
-    private JLabel labelInimigos = new JLabel();
-    private JLabel labelMensagem = new JLabel(" ");
+    private JLabel labelVidas = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelBombas = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelRaio = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelPontuacao = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelDicas = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelInimigos = Estilo.criarTexto("", Estilo.FONTE_NORMAL, Estilo.TEXTO);
+    private JLabel labelMensagem = Estilo.criarTexto(" ", Estilo.FONTE_NORMAL, Estilo.TEXTO_SECUNDARIO);
 
-    private JButton botaoPausar = new JButton("Pausar");
-    private JButton botaoDica = new JButton("Dica");
-    private JButton botaoDebug = new JButton("DEBUG");
-    private JButton botaoSair = new JButton("Sair");
+    private JButton botaoPausar = Estilo.criarBotao("Pausar");
+    private JButton botaoDica = Estilo.criarBotao("Dica");
+    private JButton botaoDebug = Estilo.criarBotao("DEBUG");
+    private JButton botaoSair = Estilo.criarBotao("Sair");
 
     public TelaJogo(JanelaPrincipal janela, Jogo jogo) {
         this.janela = janela;
         this.jogo = jogo;
         setLayout(new BorderLayout());
+        setBackground(Estilo.FUNDO);
 
         painelMapa = new PainelMapa(jogo);
         add(painelMapa, BorderLayout.CENTER);
         add(criarPainelLateral(), BorderLayout.EAST);
 
-        labelMensagem.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        // Barra de mensagens embaixo do mapa
+        labelMensagem.setOpaque(true);
+        labelMensagem.setBackground(Estilo.FUNDO_CLARO);
+        labelMensagem.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         add(labelMensagem, BorderLayout.SOUTH);
 
         // Botões: cada um chama um método desta tela (lambdas de uma linha)
@@ -75,11 +80,12 @@ public class TelaJogo extends JPanel implements Runnable {
 
     /** Monta o painel da direita: atributos em cima e botões embaixo. */
     private JPanel criarPainelLateral() {
-        JPanel atributos = new JPanel(new GridLayout(0, 1, 2, 2));
-        JLabel labelNome = new JLabel("Jogador: " + jogo.getJogador().getNome());
-        labelNome.setFont(labelNome.getFont().deriveFont(Font.BOLD));
-        atributos.add(labelNome);
-        atributos.add(new JLabel("Dificuldade: " + nomeDaDificuldade(jogo.getDificuldade())));
+        JPanel atributos = new JPanel(new GridLayout(0, 1, 0, 6));
+        atributos.setOpaque(false);
+        atributos.add(Estilo.criarTexto(jogo.getJogador().getNome(), Estilo.FONTE_SUBTITULO, Estilo.DESTAQUE));
+        atributos.add(Estilo.criarTexto("Nível " + nomeDaDificuldade(jogo.getDificuldade()),
+                Estilo.FONTE_NORMAL, Estilo.TEXTO_SECUNDARIO));
+        atributos.add(new JLabel(" ")); // espaço vazio entre o nome e os atributos
         atributos.add(labelVidas);
         atributos.add(labelBombas);
         atributos.add(labelRaio);
@@ -87,7 +93,8 @@ public class TelaJogo extends JPanel implements Runnable {
         atributos.add(labelDicas);
         atributos.add(labelInimigos);
 
-        JPanel botoes = new JPanel(new GridLayout(0, 1, 5, 5));
+        JPanel botoes = new JPanel(new GridLayout(0, 1, 0, 8));
+        botoes.setOpaque(false);
         JButton[] todos = {botaoPausar, botaoDica, botaoDebug, botaoSair};
         for (JButton botao : todos) {
             // Os botões não "roubam" o foco: as teclas continuam indo para o mapa
@@ -96,7 +103,9 @@ public class TelaJogo extends JPanel implements Runnable {
         }
 
         JPanel lateral = new JPanel(new BorderLayout());
-        lateral.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        lateral.setBackground(Estilo.FUNDO);
+        lateral.setPreferredSize(new Dimension(200, 0));
+        lateral.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         lateral.add(atributos, BorderLayout.NORTH);
         lateral.add(botoes, BorderLayout.SOUTH);
         return lateral;
@@ -117,6 +126,11 @@ public class TelaJogo extends JPanel implements Runnable {
      * As exceções do jogo são tratadas aqui: a mensagem aparece embaixo do mapa.
      */
     private void tratarTecla(int codigo) {
+        if (jogo.isPausado()) {
+            jogo.setMensagem("O jogo está pausado. Clique em Continuar.");
+            atualizarTela();
+            return;
+        }
         try {
             if (codigo == KeyEvent.VK_UP || codigo == KeyEvent.VK_W) {
                 jogo.moverJogador(-1, 0);
@@ -294,8 +308,13 @@ public class TelaJogo extends JPanel implements Runnable {
             } catch (InterruptedException e) {
                 return;
             }
-            // Mudanças na tela devem ser feitas na thread da interface (invokeLater)
-            SwingUtilities.invokeLater(() -> atualizarTela());
+            // Mudanças na tela devem ser feitas na thread da interface (invokeLater).
+            // Só pede uma nova atualização quando a anterior já terminou, para a fila
+            // da interface não encher e as teclas não ficarem atrasadas.
+            if (!atualizacaoPendente) {
+                atualizacaoPendente = true;
+                SwingUtilities.invokeLater(() -> atualizarTela());
+            }
 
             // A partida acabou (vitória ou derrota): para de atualizar e mostra o resultado
             if (ativo && jogo.getEstado() != Jogo.JOGANDO) {
@@ -307,13 +326,14 @@ public class TelaJogo extends JPanel implements Runnable {
 
     /** Atualiza os textos dos atributos e redesenha o mapa. */
     private void atualizarTela() {
+        atualizacaoPendente = false;
         synchronized (jogo) {
             Jogador jogador = jogo.getJogador();
             labelVidas.setText("Vidas: " + jogador.getVidas());
             labelBombas.setText("Bombas: " + jogo.contarBombasArmadas() + " / " + jogador.getMaxBombas());
-            labelRaio.setText("Raio da explosão: " + jogador.getRaio());
+            labelRaio.setText("Raio: " + jogador.getRaio());
             labelPontuacao.setText("Pontuação: " + jogo.getPontuacao());
-            labelDicas.setText("Dicas restantes: " + jogo.getDicasRestantes());
+            labelDicas.setText("Dicas: " + jogo.getDicasRestantes());
             labelInimigos.setText("Inimigos: " + jogo.contarInimigosVivos());
             String mensagem = jogo.getMensagem();
             labelMensagem.setText(mensagem.isEmpty() ? " " : mensagem);

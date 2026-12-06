@@ -14,4 +14,9 @@ public class PowerUpRaio extends PowerUp {
     public char getSimbolo() {
         return 'R';
     }
+
+    @Override
+    public String getDescricao() {
+        return "+1 no raio da explosão";
+    }
 }
