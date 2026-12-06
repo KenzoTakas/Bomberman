@@ -12,6 +12,7 @@ import br.ufpel.poo.bomberman.entidades.Parede;
 public class Celula {
 
     private Bloco bloco; // Parede, Caixote ou null (chão livre)
+    private Bomba bomba; // bomba plantada nesta célula (ou null)
 
     public Bloco getBloco() {
         return bloco;
@@ -19,6 +20,14 @@ public class Celula {
 
     public void setBloco(Bloco bloco) {
         this.bloco = bloco;
+    }
+
+    public Bomba getBomba() {
+        return bomba;
+    }
+
+    public void setBomba(Bomba bomba) {
+        this.bomba = bomba;
     }
 
     public boolean temParede() {
@@ -29,8 +38,8 @@ public class Celula {
         return bloco instanceof Caixote;
     }
 
-    /** Diz se um personagem pode entrar nesta célula. */
+    /** Diz se um personagem pode entrar nesta célula (não tem bloco nem bomba). */
     public boolean estaLivre() {
-        return bloco == null;
+        return bloco == null && bomba == null;
     }
 }

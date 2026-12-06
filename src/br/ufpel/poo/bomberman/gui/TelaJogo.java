@@ -1,5 +1,6 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
 import br.ufpel.poo.bomberman.excecoes.MovimentoInvalidoException;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import java.awt.BorderLayout;
@@ -45,7 +46,7 @@ public class TelaJogo extends JPanel implements Runnable {
     }
 
     /**
-     * Setas ou WASD movem o jogador.
+     * Setas ou WASD movem o jogador e a barra de espaço planta uma bomba.
      * As exceções do jogo são tratadas aqui: a mensagem aparece embaixo do mapa.
      */
     private void tratarTecla(int codigo) {
@@ -58,8 +59,12 @@ public class TelaJogo extends JPanel implements Runnable {
                 jogo.moverJogador(0, -1);
             } else if (codigo == KeyEvent.VK_RIGHT || codigo == KeyEvent.VK_D) {
                 jogo.moverJogador(0, 1);
+            } else if (codigo == KeyEvent.VK_SPACE) {
+                jogo.plantarBomba();
             }
         } catch (MovimentoInvalidoException e) {
+            jogo.setMensagem(e.getMessage());
+        } catch (LimiteDeBombasAtingidoException e) {
             jogo.setMensagem(e.getMessage());
         }
         atualizarTela();

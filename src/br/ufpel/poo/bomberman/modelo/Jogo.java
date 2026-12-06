@@ -3,13 +3,15 @@ package br.ufpel.poo.bomberman.modelo;
 import br.ufpel.poo.bomberman.arquivos.LeitorMapa;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
+import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
 import br.ufpel.poo.bomberman.excecoes.MovimentoInvalidoException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Random;
 
 /**
  * Classe central com as regras do jogo (separada da interface gráfica).
- * Usa composição: o jogo "tem" um tabuleiro e um jogador.
+ * Usa composição: o jogo "tem" um tabuleiro, um jogador e uma lista de bombas.
  *
  * O mapa é montado assim: as paredes vêm do arquivo da dificuldade e o resto
  * é sorteado com um Random criado a partir da SEMENTE. Guardando a semente,
@@ -31,7 +33,9 @@ public class Jogo {
     private char[][] layout;     // paredes lidas do arquivo
     private Tabuleiro tabuleiro;
     private Jogador jogador;
+    private ArrayList<Bomba> bombas = new ArrayList<Bomba>();
     private volatile int estado = JOGANDO;
+    private volatile boolean pausado = false;
     private volatile String mensagem = ""; // aviso mostrado embaixo do mapa
 
     /**
@@ -53,6 +57,7 @@ public class Jogo {
     private void montarFase() {
         Random sorteio = new Random(semente);
         tabuleiro = new Tabuleiro(layout);
+        bombas = new ArrayList<Bomba>();
         jogador.voltarAoInicio(tabuleiro.getLinhaInicial(), tabuleiro.getColunaInicial());
 
         // A quantidade de caixotes depende da dificuldade
@@ -73,7 +78,7 @@ public class Jogo {
      * Lança MovimentoInvalidoException se o destino estiver fora do mapa ou bloqueado.
      */
     public synchronized void moverJogador(int deltaLinha, int deltaColuna) throws MovimentoInvalidoException {
-        if (estado != JOGANDO) {
+        if (estado != JOGANDO || pausado) {
             return;
         }
         int novaLinha = jogador.getLinha() + deltaLinha;
@@ -89,10 +94,73 @@ public class Jogo {
         if (destino.temCaixote()) {
             throw new MovimentoInvalidoException("Tem um caixote no caminho!");
         }
+        if (destino.getBomba() != null) {
+            throw new MovimentoInvalidoException("Tem uma bomba no caminho!");
+        }
 
         jogador.setLinha(novaLinha);
         jogador.setColuna(novaColuna);
         mensagem = "";
+    }
+
+    /**
+     * Planta uma bomba na posição do jogador.
+     * Lança LimiteDeBombasAtingidoException se ele já tiver o máximo de bombas armadas.
+     */
+    public synchronized void plantarBomba() throws LimiteDeBombasAtingidoException {
+        if (estado != JOGANDO || pausado) {
+            return;
+        }
+        Celula celula = tabuleiro.getCelula(jogador.getLinha(), jogador.getColuna());
+        if (celula.getBomba() != null) {
+            return; // já existe uma bomba aqui
+        }
+        if (contarBombasArmadas() >= jogador.getMaxBombas()) {
+            throw new LimiteDeBombasAtingidoException("Limite de " + jogador.getMaxBombas()
+                    + " bomba(s) ao mesmo tempo atingido!");
+        }
+        Bomba bomba = new Bomba(this, jogador.getLinha(), jogador.getColuna(), jogador.getRaio());
+        celula.setBomba(bomba);
+        bombas.add(bomba);
+        bomba.iniciar(); // começa a thread do cronômetro
+    }
+
+    /** Quantas bombas do jogador ainda estão com o cronômetro correndo. */
+    public synchronized int contarBombasArmadas() {
+        return bombas.size();
+    }
+
+    /** Chamado pela thread da bomba quando o tempo acaba. */
+    public synchronized void explodir(Bomba bomba) {
+        if (bomba.isExplodiu() || estado != JOGANDO) {
+            return;
+        }
+        bomba.marcarExplodiu();
+        tabuleiro.getCelula(bomba.getLinha(), bomba.getColuna()).setBomba(null);
+        bombas.remove(bomba);
+    }
+
+    /** Pausa: as threads continuam vivas, mas os inimigos não andam e as bombas não contam tempo. */
+    public void pausar() {
+        pausado = true;
+    }
+
+    public void continuar() {
+        pausado = false;
+    }
+
+    public boolean isPausado() {
+        return pausado;
+    }
+
+    /**
+     * Encerra todas as threads do jogo (bombas e inimigos) mudando a flag
+     * "ativo" de cada uma. Cada thread percebe a flag e termina o seu laço.
+     */
+    public synchronized void encerrarThreads() {
+        for (Bomba bomba : bombas) {
+            bomba.parar();
+        }
     }
 
     public Tabuleiro getTabuleiro() {

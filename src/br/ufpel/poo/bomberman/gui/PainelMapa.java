@@ -1,6 +1,7 @@
 package br.ufpel.poo.bomberman.gui;
 
 import br.ufpel.poo.bomberman.entidades.Jogador;
+import br.ufpel.poo.bomberman.modelo.Bomba;
 import br.ufpel.poo.bomberman.modelo.Celula;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import br.ufpel.poo.bomberman.modelo.Tabuleiro;
@@ -97,6 +98,16 @@ public class PainelMapa extends JPanel {
             g.drawRect(x + 2, y + 2, t - 5, t - 5);
         } else if (celula.temCaixote()) {
             desenharCaixote(g, x, y);
+        }
+
+        Bomba bomba = celula.getBomba();
+        if (bomba != null) {
+            // Bomba: círculo preto com os segundos que faltam para explodir
+            g.setColor(Color.BLACK);
+            g.fillOval(x + 5, y + 5, t - 10, t - 10);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("SansSerif", Font.BOLD, 13));
+            escreverCentralizado(g, String.valueOf(bomba.getSegundosRestantes()), x, y, t, t);
         }
     }
 
