@@ -20,7 +20,7 @@ public class JanelaPrincipal extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
         // Provisório: abre direto uma partida de teste
-        comecarJogo("medio");
+        comecarJogo("Teste", "medio");
     }
 
     /** Troca o conteúdo da janela pela tela recebida. */
@@ -31,9 +31,9 @@ public class JanelaPrincipal extends JFrame {
     }
 
     /** Cria uma partida nova com uma semente nova (mapa novo). */
-    public void comecarJogo(String dificuldade) {
+    public void comecarJogo(String nome, String dificuldade) {
         try {
-            Jogo jogo = new Jogo(dificuldade, System.currentTimeMillis());
+            Jogo jogo = new Jogo(nome, dificuldade, System.currentTimeMillis());
             abrirJogo(jogo);
         } catch (IOException e) {
             JOptionPane.showMessageDialog(this, "Não foi possível ler o arquivo do mapa:\n" + e.getMessage(),

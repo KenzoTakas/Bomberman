@@ -1,5 +1,6 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.modelo.Celula;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import br.ufpel.poo.bomberman.modelo.Tabuleiro;
@@ -23,6 +24,7 @@ public class PainelMapa extends JPanel {
     private static final Color COR_CHAO = new Color(200, 200, 170);
     private static final Color COR_PAREDE = new Color(90, 90, 90);
     private static final Color COR_CAIXOTE = new Color(160, 105, 50);
+    private static final Color COR_JOGADOR = new Color(30, 80, 220);
 
     private Jogo jogo;
 
@@ -47,7 +49,19 @@ public class PainelMapa extends JPanel {
                     desenharCelula(g, tabuleiro.getCelula(l, c), x(c), y(l));
                 }
             }
+            Jogador jogador = jogo.getJogador();
+            desenharPersonagem(g, jogador.getLinha(), jogador.getColuna(), COR_JOGADOR, "J");
         }
+    }
+
+    /** Personagens são círculos coloridos com uma letra no meio. */
+    private void desenharPersonagem(Graphics g, int linha, int coluna, Color cor, String letra) {
+        int t = TAMANHO_CELULA;
+        g.setColor(cor);
+        g.fillOval(x(coluna) + 4, y(linha) + 4, t - 8, t - 8);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif", Font.BOLD, 14));
+        escreverCentralizado(g, letra, x(coluna), y(linha), t, t);
     }
 
     /** Coordenada x (em pixels) da coluna c. */
