@@ -1,0 +1,107 @@
+package br.ufpel.poo.bomberman.gui;
+
+import br.ufpel.poo.bomberman.modelo.Celula;
+import br.ufpel.poo.bomberman.modelo.Jogo;
+import br.ufpel.poo.bomberman.modelo.Tabuleiro;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import javax.swing.JPanel;
+
+/**
+ * Painel que desenha o labirinto. Herda de JPanel e sobrescreve
+ * paintComponent (polimorfismo). Tudo é desenhado com formas e letras.
+ */
+public class PainelMapa extends JPanel {
+
+    public static final int TAMANHO_CELULA = 36;  // tamanho de cada quadradinho, em pixels
+    public static final int MARGEM = 24;          // espaço para os números das linhas e colunas
+
+    // Cores usadas no desenho
+    private static final Color COR_CHAO = new Color(200, 200, 170);
+    private static final Color COR_PAREDE = new Color(90, 90, 90);
+    private static final Color COR_CAIXOTE = new Color(160, 105, 50);
+
+    private Jogo jogo;
+
+    public PainelMapa(Jogo jogo) {
+        this.jogo = jogo;
+        int lado = MARGEM + jogo.getTabuleiro().getTamanho() * TAMANHO_CELULA;
+        setPreferredSize(new Dimension(lado, lado));
+        setBackground(Color.WHITE);
+        setFocusable(true); // o painel recebe as teclas do jogador
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        // synchronized: enquanto desenha, as threads dos inimigos e das bombas
+        // não podem mexer no tabuleiro (evita desenhar um estado "pela metade")
+        synchronized (jogo) {
+            Tabuleiro tabuleiro = jogo.getTabuleiro();
+            desenharNumeros(g, tabuleiro.getTamanho());
+            for (int l = 0; l < tabuleiro.getTamanho(); l++) {
+                for (int c = 0; c < tabuleiro.getTamanho(); c++) {
+                    desenharCelula(g, tabuleiro.getCelula(l, c), x(c), y(l));
+                }
+            }
+        }
+    }
+
+    /** Coordenada x (em pixels) da coluna c. */
+    private int x(int coluna) {
+        return MARGEM + coluna * TAMANHO_CELULA;
+    }
+
+    /** Coordenada y (em pixels) da linha l. */
+    private int y(int linha) {
+        return MARGEM + linha * TAMANHO_CELULA;
+    }
+
+    /** Números das linhas (à esquerda) e das colunas (em cima), usados na Dica. */
+    private void desenharNumeros(Graphics g, int tamanho) {
+        g.setColor(Color.DARK_GRAY);
+        g.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        for (int i = 0; i < tamanho; i++) {
+            escreverCentralizado(g, String.valueOf(i), x(i), 0, TAMANHO_CELULA, MARGEM);
+            escreverCentralizado(g, String.valueOf(i), 0, y(i), MARGEM, TAMANHO_CELULA);
+        }
+    }
+
+    private void desenharCelula(Graphics g, Celula celula, int x, int y) {
+        int t = TAMANHO_CELULA;
+        // Chão
+        g.setColor(COR_CHAO);
+        g.fillRect(x, y, t, t);
+
+        if (celula.temParede()) {
+            g.setColor(COR_PAREDE);
+            g.fillRect(x, y, t, t);
+            g.setColor(Color.GRAY);
+            g.drawRect(x + 2, y + 2, t - 5, t - 5);
+        } else if (celula.temCaixote()) {
+            desenharCaixote(g, x, y);
+        }
+    }
+
+    /** Caixote: quadrado marrom com um "X" de tábuas. */
+    private void desenharCaixote(Graphics g, int x, int y) {
+        int t = TAMANHO_CELULA;
+        g.setColor(COR_CAIXOTE);
+        g.fillRect(x + 1, y + 1, t - 2, t - 2);
+        g.setColor(COR_CAIXOTE.darker());
+        g.drawRect(x + 3, y + 3, t - 7, t - 7);
+        g.drawLine(x + 3, y + 3, x + t - 4, y + t - 4);
+        g.drawLine(x + t - 4, y + 3, x + 3, y + t - 4);
+    }
+
+    /** Escreve um texto centralizado dentro do retângulo (x, y, largura, altura). */
+    private void escreverCentralizado(Graphics g, String texto, int x, int y, int largura, int altura) {
+        FontMetrics medidas = g.getFontMetrics();
+        int tx = x + (largura - medidas.stringWidth(texto)) / 2;
+        int ty = y + (altura - medidas.getHeight()) / 2 + medidas.getAscent();
+        g.drawString(texto, tx, ty);
+    }
+}

@@ -1,6 +1,9 @@
 package br.ufpel.poo.bomberman.modelo;
 
+import br.ufpel.poo.bomberman.entidades.Caixote;
 import br.ufpel.poo.bomberman.entidades.Parede;
+import java.util.ArrayList;
+import java.util.Random;
 
 /**
  * O labirinto: uma matriz quadrada de células.
@@ -58,5 +61,34 @@ public class Tabuleiro {
     /** Diz se a posição existe e se dá para entrar nela. */
     public boolean estaLivre(int linha, int coluna) {
         return dentro(linha, coluna) && celulas[linha][coluna].estaLivre();
+    }
+
+    /** Distância (em passos, sem diagonal) entre uma posição e o início do jogador. */
+    public int distanciaDoInicio(int linha, int coluna) {
+        return Math.abs(linha - linhaInicial) + Math.abs(coluna - colunaInicial);
+    }
+
+    /**
+     * Espalha caixotes em posições sorteadas.
+     * O Random recebido foi criado com a semente do jogo, então a mesma
+     * semente sempre gera os caixotes nos mesmos lugares.
+     * As células a até 2 passos do início ficam livres, para o jogador
+     * conseguir plantar a primeira bomba e fugir.
+     */
+    public void sortearCaixotes(Random sorteio, int quantidade) {
+        // Lista de todas as células de chão que podem receber um caixote
+        ArrayList<Celula> candidatas = new ArrayList<Celula>();
+        for (int l = 0; l < tamanho; l++) {
+            for (int c = 0; c < tamanho; c++) {
+                if (celulas[l][c].getBloco() == null && distanciaDoInicio(l, c) > 2) {
+                    candidatas.add(celulas[l][c]);
+                }
+            }
+        }
+        // Sorteia uma célula da lista, coloca o caixote e tira ela da lista
+        for (int i = 0; i < quantidade && !candidatas.isEmpty(); i++) {
+            Celula escolhida = candidatas.remove(sorteio.nextInt(candidatas.size()));
+            escolhida.setBloco(new Caixote());
+        }
     }
 }
