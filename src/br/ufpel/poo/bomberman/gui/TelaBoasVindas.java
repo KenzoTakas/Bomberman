@@ -11,7 +11,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 /**
- * Tela de boas-vindas, com os botões Jogar e Sair. Herda de JPanel.
+ * Tela de boas-vindas, com os botões Jogar, Ranking e Sair. Herda de JPanel.
  * Cada botão só chama um método da JanelaPrincipal, que faz o trabalho.
  */
 public class TelaBoasVindas extends JPanel {
@@ -33,10 +33,13 @@ public class TelaBoasVindas extends JPanel {
         JPanel botoes = new JPanel(new GridLayout(0, 1, 10, 10));
         botoes.setBorder(BorderFactory.createEmptyBorder(20, 130, 50, 130));
         JButton botaoJogar = new JButton("Jogar");
+        JButton botaoRanking = new JButton("Ranking");
         JButton botaoSair = new JButton("Sair");
         botaoJogar.addActionListener(e -> janela.mostrarNovoJogo());
+        botaoRanking.addActionListener(e -> janela.mostrarRanking());
         botaoSair.addActionListener(e -> janela.sair());
         botoes.add(botaoJogar);
+        botoes.add(botaoRanking);
         botoes.add(botaoSair);
         add(botoes, BorderLayout.CENTER);
     }

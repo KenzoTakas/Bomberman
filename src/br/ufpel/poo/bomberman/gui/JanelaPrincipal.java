@@ -1,8 +1,11 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.arquivos.Ranking;
+import br.ufpel.poo.bomberman.arquivos.RegistroRanking;
 import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
 import br.ufpel.poo.bomberman.modelo.Jogo;
 import java.io.IOException;
+import java.util.ArrayList;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -36,6 +39,27 @@ public class JanelaPrincipal extends JFrame {
 
     public void mostrarNovoJogo() {
         trocarTela(new TelaNovoJogo(this));
+    }
+
+    /** Mostra os 10 melhores jogadores, do maior para o menor número de pontos. */
+    public void mostrarRanking() {
+        try {
+            ArrayList<RegistroRanking> lista = Ranking.ler();
+            String texto;
+            if (lista.isEmpty()) {
+                texto = "Ninguém jogou ainda.";
+            } else {
+                texto = "";
+                for (int i = 0; i < lista.size(); i++) {
+                    RegistroRanking registro = lista.get(i);
+                    texto += (i + 1) + "º  " + registro.getNome() + "  -  " + registro.getPontos() + " pontos\n";
+                }
+            }
+            JOptionPane.showMessageDialog(this, texto, "Ranking - Top 10", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Não foi possível ler o ranking:\n" + e.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /** Cria uma partida nova com uma semente nova (mapa novo). */
