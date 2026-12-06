@@ -12,8 +12,9 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
 /**
- * Tela que aparece depois de clicar em "Jogar": o jogador digita o nome
- * (usado no ranking) e escolhe a dificuldade. Herda de JPanel.
+ * Tela que aparece depois de clicar em "Jogar": o jogador carrega um jogo
+ * salvo ou digita o nome (usado no ranking) e escolhe a dificuldade.
+ * Herda de JPanel.
  */
 public class TelaNovoJogo extends JPanel {
 
@@ -52,6 +53,10 @@ public class TelaNovoJogo extends JPanel {
                 SwingConstants.CENTER);
         explicacao.setFont(explicacao.getFont().deriveFont(11f));
         add(explicacao);
+
+        JButton botaoCarregar = new JButton("Carregar jogo salvo");
+        botaoCarregar.addActionListener(e -> janela.carregarJogoSalvo());
+        add(botaoCarregar);
 
         JButton botaoVoltar = new JButton("Voltar");
         botaoVoltar.addActionListener(e -> janela.mostrarBoasVindas());

@@ -118,6 +118,16 @@ public class Jogo {
         }
     }
 
+    /**
+     * Usado ao carregar um jogo salvo: troca a pontuação, as dicas e os
+     * inimigos pelos valores que estavam no arquivo.
+     */
+    public synchronized void carregarEstado(int pontuacao, int dicasRestantes, ArrayList<Inimigo> inimigosSalvos) {
+        this.pontuacao = pontuacao;
+        this.dicasRestantes = dicasRestantes;
+        this.inimigos = inimigosSalvos;
+    }
+
     /** Começa as threads dos inimigos (chamado quando a partida aparece na tela). */
     public synchronized void iniciarThreads() {
         for (Inimigo inimigo : inimigos) {

@@ -4,6 +4,9 @@ import br.ufpel.poo.bomberman.entidades.Bloco;
 import br.ufpel.poo.bomberman.entidades.Caixote;
 import br.ufpel.poo.bomberman.entidades.Parede;
 import br.ufpel.poo.bomberman.entidades.PowerUp;
+import br.ufpel.poo.bomberman.entidades.PowerUpBomba;
+import br.ufpel.poo.bomberman.entidades.PowerUpRaio;
+import br.ufpel.poo.bomberman.excecoes.ArquivoInvalidoException;
 
 /**
  * Uma posição (quadradinho) do labirinto.
@@ -81,5 +84,68 @@ public class Celula {
     /** Diz se um personagem pode entrar nesta célula (não tem bloco nem bomba). */
     public boolean estaLivre() {
         return bloco == null && bomba == null;
+    }
+
+    /*
+     * Símbolos usados no arquivo save.txt (as bombas não são salvas):
+     *   '#' parede              '.' chão livre          'C' caixote vazio
+     *   'R' caixote escondendo power-up de raio         'r' power-up de raio no chão
+     *   'B' caixote escondendo power-up de bomba        'b' power-up de bomba no chão
+     *   'S' caixote escondendo a porta de saída         's' porta de saída no chão
+     */
+
+    /** Devolve o símbolo desta célula para gravar no save. */
+    public char getSimboloSave() {
+        if (temCaixote()) {
+            if (porta) {
+                return 'S';
+            }
+            if (powerUp != null) {
+                return powerUp.getSimbolo(); // 'R' ou 'B' (cada PowerUp sabe o seu)
+            }
+            return bloco.getSimbolo(); // 'C'
+        }
+        if (bloco != null) {
+            return bloco.getSimbolo(); // '#'
+        }
+        if (porta) {
+            return 's';
+        }
+        if (powerUp != null) {
+            return Character.toLowerCase(powerUp.getSimbolo()); // 'r' ou 'b'
+        }
+        return '.';
+    }
+
+    /** Preenche esta célula a partir de um símbolo lido do save. */
+    public void carregarSimbolo(char simbolo) throws ArquivoInvalidoException {
+        bloco = null;
+        powerUp = null;
+        porta = false;
+        bomba = null;
+        if (simbolo == '#') {
+            bloco = new Parede();
+        } else if (simbolo == '.') {
+            // chão livre: não tem nada
+        } else if (simbolo == 'C') {
+            bloco = new Caixote();
+        } else if (simbolo == 'R') {
+            bloco = new Caixote();
+            powerUp = new PowerUpRaio();
+        } else if (simbolo == 'B') {
+            bloco = new Caixote();
+            powerUp = new PowerUpBomba();
+        } else if (simbolo == 'S') {
+            bloco = new Caixote();
+            porta = true;
+        } else if (simbolo == 'r') {
+            powerUp = new PowerUpRaio();
+        } else if (simbolo == 'b') {
+            powerUp = new PowerUpBomba();
+        } else if (simbolo == 's') {
+            porta = true;
+        } else {
+            throw new ArquivoInvalidoException("Caractere inválido '" + simbolo + "' no mapa do save.");
+        }
     }
 }

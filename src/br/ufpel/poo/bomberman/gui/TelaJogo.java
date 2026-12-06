@@ -1,5 +1,6 @@
 package br.ufpel.poo.bomberman.gui;
 
+import br.ufpel.poo.bomberman.arquivos.Ranking;
 import br.ufpel.poo.bomberman.entidades.Jogador;
 import br.ufpel.poo.bomberman.excecoes.LimiteDeBombasAtingidoException;
 import br.ufpel.poo.bomberman.excecoes.MovimentoInvalidoException;
@@ -9,6 +10,7 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -18,7 +20,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Tela onde a partida acontece: mostra o mapa, os atributos do jogador e os
- * botões (Pausar/Continuar, Dica, DEBUG).
+ * botões (Pausar/Continuar, Dica, DEBUG e Sair).
  * Implementa Runnable: tem uma thread própria que redesenha a tela várias
  * vezes por segundo (o mesmo esquema da corrida de cavalos vista em aula).
  */
@@ -41,6 +43,7 @@ public class TelaJogo extends JPanel implements Runnable {
     private JButton botaoPausar = new JButton("Pausar");
     private JButton botaoDica = new JButton("Dica");
     private JButton botaoDebug = new JButton("DEBUG");
+    private JButton botaoSair = new JButton("Sair");
 
     public TelaJogo(JanelaPrincipal janela, Jogo jogo) {
         this.janela = janela;
@@ -58,6 +61,7 @@ public class TelaJogo extends JPanel implements Runnable {
         botaoPausar.addActionListener(e -> pausarOuContinuar());
         botaoDica.addActionListener(e -> pedirDica());
         botaoDebug.addActionListener(e -> alternarDebug());
+        botaoSair.addActionListener(e -> sair());
 
         // Teclado: classe anônima que herda de KeyAdapter e sobrescreve keyPressed
         painelMapa.addKeyListener(new KeyAdapter() {
@@ -84,7 +88,7 @@ public class TelaJogo extends JPanel implements Runnable {
         atributos.add(labelInimigos);
 
         JPanel botoes = new JPanel(new GridLayout(0, 1, 5, 5));
-        JButton[] todos = {botaoPausar, botaoDica, botaoDebug};
+        JButton[] todos = {botaoPausar, botaoDica, botaoDebug, botaoSair};
         for (JButton botao : todos) {
             // Os botões não "roubam" o foco: as teclas continuam indo para o mapa
             botao.setFocusable(false);
@@ -194,6 +198,76 @@ public class TelaJogo extends JPanel implements Runnable {
         devolverFoco();
     }
 
+    /**
+     * Sair: pausa o jogo e oferece "Reiniciar Jogo" (mesmo mapa) ou "Novo Jogo"
+     * (volta para a tela inicial). Se a janela for fechada no X, o jogo continua.
+     */
+    private void sair() {
+        if (jogo.getEstado() != Jogo.JOGANDO) {
+            return; // a partida já acabou: a tela de fim de jogo vai aparecer
+        }
+        boolean estavaPausado = jogo.isPausado();
+        jogo.pausar();
+        String[] opcoes = {"Reiniciar Jogo", "Novo Jogo"};
+        int escolha = JOptionPane.showOptionDialog(this,
+                "Encerrar esta partida?\n"
+                + "Reiniciar Jogo: começa de novo com o mesmo mapa.\n"
+                + "Novo Jogo: volta para a tela inicial.",
+                "Sair", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[0]);
+        if (escolha == 0) {
+            encerrar();
+            janela.reiniciarJogo(jogo);
+        } else if (escolha == 1) {
+            encerrar();
+            janela.voltarParaInicio(jogo);
+        } else {
+            if (!estavaPausado) {
+                jogo.continuar();
+            }
+            devolverFoco();
+        }
+    }
+
+    /** Encerra a thread desta tela e as threads do jogo (inimigos e bombas). */
+    private void encerrar() {
+        parar();
+        jogo.encerrarThreads();
+    }
+
+    /**
+     * Fim de jogo: grava a pontuação no ranking, mostra se o jogador ganhou ou
+     * perdeu e oferece "Reiniciar Jogo" (mesma dificuldade e mapa) ou "Novo Jogo".
+     */
+    private void mostrarFimDeJogo() {
+        atualizarTela();
+        String nome = jogo.getJogador().getNome();
+        try {
+            Ranking.adicionar(nome, jogo.getPontuacao());
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Não foi possível gravar o ranking:\n" + e.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
+        }
+        String texto;
+        String titulo;
+        if (jogo.getEstado() == Jogo.VITORIA) {
+            titulo = "Vitória!";
+            texto = "Parabéns, " + nome + "! Você VENCEU!";
+        } else {
+            titulo = "Derrota";
+            texto = "Que pena, " + nome + "! Você PERDEU.";
+        }
+        texto += "\nPontuação final: " + jogo.getPontuacao();
+
+        String[] opcoes = {"Reiniciar Jogo", "Novo Jogo"};
+        int escolha = JOptionPane.showOptionDialog(this, texto, titulo, JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE, null, opcoes, opcoes[0]);
+        if (escolha == 0) {
+            janela.reiniciarJogo(jogo);
+        } else {
+            janela.voltarParaInicio(null); // fechar no X também volta para o início
+        }
+    }
+
     /** Depois de clicar em um botão, as teclas voltam para o mapa. */
     private void devolverFoco() {
         painelMapa.requestFocusInWindow();
@@ -222,6 +296,12 @@ public class TelaJogo extends JPanel implements Runnable {
             }
             // Mudanças na tela devem ser feitas na thread da interface (invokeLater)
             SwingUtilities.invokeLater(() -> atualizarTela());
+
+            // A partida acabou (vitória ou derrota): para de atualizar e mostra o resultado
+            if (ativo && jogo.getEstado() != Jogo.JOGANDO) {
+                ativo = false;
+                SwingUtilities.invokeLater(() -> mostrarFimDeJogo());
+            }
         }
     }
 

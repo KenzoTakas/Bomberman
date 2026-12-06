@@ -16,7 +16,7 @@ import javax.swing.SwingConstants;
  */
 public class TelaBoasVindas extends JPanel {
 
-    public TelaBoasVindas(JanelaPrincipal janela) {
+    public TelaBoasVindas(JanelaPrincipal janela, boolean temJogoParaSalvar) {
         setLayout(new BorderLayout());
         setPreferredSize(new Dimension(500, 400));
 
@@ -42,5 +42,11 @@ public class TelaBoasVindas extends JPanel {
         botoes.add(botaoRanking);
         botoes.add(botaoSair);
         add(botoes, BorderLayout.CENTER);
+
+        if (temJogoParaSalvar) {
+            JLabel aviso = new JLabel("Há uma partida em andamento: use Sair para salvá-la.", SwingConstants.CENTER);
+            aviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+            add(aviso, BorderLayout.SOUTH);
+        }
     }
 }
