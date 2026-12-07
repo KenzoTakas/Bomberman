@@ -4,13 +4,10 @@ Jogo inspirado no Bomberman, feito em Java com interface gráfica Swing escrita 
 
 ## Como abrir e rodar no NetBeans
 
-O projeto usa a estrutura de um projeto **Ant** do NetBeans: o código fica em `src/` e os mapas em `mapas/`.
+É um projeto **Ant** do NetBeans (Java 17 ou superior): o código fica em `src/` e os mapas em `mapas/`.
 
-1. Se a pasta `nbproject/` ainda não existir, crie o projeto em **File > New Project > Java with Ant > Java Project with Existing Sources**:
-   - em *Project Folder*, escolha esta pasta;
-   - em *Source Package Folders*, adicione a pasta `src`.
-2. Se ela já existir, abra o projeto em **File > Open Project** e escolha esta pasta.
-3. Clique em **Run**. Se o NetBeans pedir a classe principal, escolha **`bomberman.Main`**.
+1. Abra o projeto em **File > Open Project** e escolha esta pasta.
+2. Clique em **Run**. A classe principal é **`bomberman.Main`**.
 
 O jogo lê `mapas/` e grava `ranking.txt` e `save.txt` na **raiz do projeto**. Rodando pelo NetBeans, a raiz já é o diretório de trabalho.
 
