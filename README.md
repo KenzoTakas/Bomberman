@@ -10,7 +10,7 @@ O projeto usa a estrutura de um projeto **Ant** do NetBeans: o código fica em `
    - em *Project Folder*, escolha esta pasta;
    - em *Source Package Folders*, adicione a pasta `src`.
 2. Se ela já existir, abra o projeto em **File > Open Project** e escolha esta pasta.
-3. Clique em **Run**. Se o NetBeans pedir a classe principal, escolha **`br.ufpel.poo.bomberman.Main`**.
+3. Clique em **Run**. Se o NetBeans pedir a classe principal, escolha **`bomberman.Main`**.
 
 O jogo lê `mapas/` e grava `ranking.txt` e `save.txt` na **raiz do projeto**. Rodando pelo NetBeans, a raiz já é o diretório de trabalho.
 
@@ -18,7 +18,7 @@ Também dá para rodar pelo terminal, a partir da raiz do projeto:
 
 ```
 javac -encoding UTF-8 -d build/classes $(find src -name "*.java")
-java -cp build/classes br.ufpel.poo.bomberman.Main
+java -cp build/classes bomberman.Main
 ```
 
 ## Controles
